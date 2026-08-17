@@ -45,6 +45,8 @@
       "type": "string",
       "enum": ["VERIFIED", "RECEIVED_ONLY", "UNKNOWN", "NOT_APPLICABLE"]
     },
+    "sensor_header_word_0_observed": { "type": ["integer", "null"], "minimum": 0 },
+    "sensor_header_word_0_status": { "type": ["string", "null"] },
     "sensor_timestamp": { "type": ["number", "string", "null"] },
     "sensor_timestamp_unit": { "type": ["string", "null"] },
     "sensor_clock_domain": { "type": ["string", "null"] },
