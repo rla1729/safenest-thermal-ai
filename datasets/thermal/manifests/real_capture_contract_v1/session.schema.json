@@ -164,7 +164,9 @@
         "sequence_gap_count": { "type": ["integer", "null"], "minimum": 0 },
         "duplicate_counter_count": { "type": ["integer", "null"], "minimum": 0 },
         "decode_failure_count": { "type": ["integer", "null"], "minimum": 0 },
-        "packet_loss_count": { "type": ["integer", "null"], "minimum": 0 }
+        "packet_loss_count": { "type": ["integer", "null"], "minimum": 0 },
+        "header_word_0_observed_gap_count": { "type": ["integer", "null"], "minimum": 0 },
+        "header_word_0_observed_duplicate_count": { "type": ["integer", "null"], "minimum": 0 }
       }
     },
     "role_governance": {

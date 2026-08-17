@@ -13,9 +13,9 @@ XIAO는 프레임마다 UDP datagram 하나를 전송한다.
 | word 수 | `5040`개의 little-endian `uint16` |
 | header | word `0..79` |
 | pixel | word `80..5039`, `80×62` |
-| header 관찰값 | word `0`: frame counter, `2`: die temp 추정 필드, `5/6`: max/min 추정 필드 |
+| header 관찰값 | word `0`: 수신 시 관찰한 값(센서 frame counter 의미 미검증), `2`: die temp 추정 필드, `5/6`: max/min 추정 필드 |
 
-이 형식은 기존 `Thermal_Test` 구현의 wire 형식이다. 논리 프레임은 10,080 bytes지만 실제 XIAO/Pi 경로에서는 1320/1460-byte UDP 조각으로 관측될 수 있다. 이 경우 `--reassemble-udp-chunks`를 사용한다. header 의미, 물리 온도 단위, orientation, 실제 FPS는 이번 pilot에서 **확인 대상**이며 확정값이 아니다.
+이 형식은 기존 `Thermal_Test` 구현의 wire 형식이다. 논리 프레임은 10,080 bytes지만 실제 XIAO/Pi 경로에서는 1320/1460-byte UDP 조각으로 관측될 수 있다. 이 경우 `--reassemble-udp-chunks`를 사용한다. header 의미, 물리 온도 단위, orientation, 실제 FPS는 이번 pilot에서 **확인 대상**이며 확정값이 아니다. word 0의 gap·중복·역순은 관찰 경고로 기록하며, 누락 프레임을 합성하거나 물리적 packet loss로 확정하지 않는다.
 
 ## 2. XIAO-ESP32C6 준비
 
@@ -114,6 +114,8 @@ python3 ~/safenest-thermal-capture/thermal_udp_capture.py \
 ```
 
 `raw/`에는 resize, crop, rotation, normalization, calibration, colour-map이 전혀 적용되지 않는다. `decoded_native/`도 원본 pixel word를 little-endian `uint16`으로만 분리한 파일이다.
+
+`frames.jsonl`에서는 검증되지 않은 word 0을 `sensor_header_word_0_observed`로 보존하고, `sensor_frame_counter`는 검증 전까지 비워 둔다. 실제 수신 순서는 `sequence_index`와 Pi host monotonic timestamp로 기록한다.
 
 ## 5. Pi에서 즉시 검사
 

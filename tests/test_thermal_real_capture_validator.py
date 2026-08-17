@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import struct
 
 import pytest
 
@@ -15,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.validate_thermal_real_capture import validate_capture  # noqa: E402
+from scripts.thermal_udp_capture import CaptureWriter, parse_args  # noqa: E402
 
 
 CONTRACT_ROOT = ROOT / "datasets/thermal/manifests/real_capture_contract_v1"
@@ -202,6 +204,62 @@ def test_sequence_gap_is_reported_without_silent_repair(tmp_path: Path) -> None:
     result = validate_capture(root)
     assert "SEQUENCE_GAP" in _codes(result)
     assert result["packet_loss_summary"]["sequence_gap_count"] == 2
+
+
+def test_unverified_header_word_zero_anomalies_are_warnings(tmp_path: Path) -> None:
+    root = _copy_example(tmp_path, TEMPORAL_EXAMPLE)
+    frames_path = next(root.rglob("frames.jsonl"))
+    records = _read_jsonl(frames_path)
+    for record, observed in zip(records, [200, 202, 201, 201]):
+        record["sensor_frame_counter"] = None
+        record["sensor_frame_counter_status"] = "RECEIVED_ONLY"
+        record["sensor_header_word_0_observed"] = observed
+    _write_jsonl(frames_path, records)
+    session_path = next(root.rglob("session.json"))
+    session = json.loads(session_path.read_text(encoding="utf-8"))
+    session["temporal_evidence_claim"]["claimed_status"] = "TEMPORAL_ORDER_ONLY"
+    _write_json(session_path, session)
+    _refresh_checksums(session_path.parent)
+    result = validate_capture(root)
+    assert result["errors"] == []
+    codes = _codes(result)
+    assert "OBSERVED_HEADER_WORD_0_GAP" in codes
+    assert "OBSERVED_HEADER_WORD_0_REVERSAL" in codes
+    assert "OBSERVED_HEADER_WORD_0_DUPLICATE" in codes
+    assert "DUPLICATE_SENSOR_COUNTER" not in codes
+    assert "SENSOR_COUNTER_REVERSAL" not in codes
+
+
+def test_collector_does_not_synthesize_missing_frame_for_header_word_zero_gap(tmp_path: Path) -> None:
+    args = parse_args(
+        [
+            "--output", str(tmp_path),
+            "--collection-id", "collection_test",
+            "--subject-id", "S001",
+            "--session-id", "session_test",
+            "--operator-code", "operator_test",
+        ]
+    )
+    writer = CaptureWriter(args)
+    writer.prepare()
+    try:
+        for observed in (100, 102):
+            words = [0] * 5040
+            words[0] = observed
+            writer.record_valid_datagram(struct.pack("<5040H", *words))
+    finally:
+        writer.close()
+
+    session_dir = tmp_path / "collection_test" / "subjects" / "S001" / "sessions" / "session_test"
+    records = _read_jsonl(session_dir / "frames.jsonl")
+    assert len(records) == 2
+    assert [record["sensor_frame_counter"] for record in records] == [None, None]
+    assert [record["sensor_header_word_0_observed"] for record in records] == [100, 102]
+    assert all(record["validity_status"] == "VALID" for record in records)
+    assert not any(record["validity_status"] == "MISSING" for record in records)
+    result = validate_capture(session_dir)
+    assert result["errors"] == []
+    assert "OBSERVED_HEADER_WORD_0_GAP" in _codes(result)
 
 
 @pytest.mark.parametrize("field", ["session_id", "subject_id"])

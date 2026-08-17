@@ -359,6 +359,79 @@ def _series_checks(
     }
 
 
+def _sensor_counter_checks(
+    frames: list[dict[str, Any]],
+    errors: list[dict[str, str]],
+    warnings: list[dict[str, str]],
+) -> dict[str, Any]:
+    """Report verified counters separately from unverified header word 0 observations."""
+    observed: list[tuple[int, int, bool]] = []
+    missing = 0
+    for index, frame in enumerate(frames):
+        status = str(frame.get("sensor_frame_counter_status", "UNKNOWN")).upper()
+        if status == "VERIFIED":
+            value = frame.get("sensor_frame_counter")
+            source = "sensor_frame_counter"
+            verified = True
+        else:
+            value = frame.get("sensor_header_word_0_observed")
+            source = "sensor_header_word_0_observed"
+            if value is None:
+                # Backward compatibility for captures created before the
+                # observation-only field was introduced.
+                value = frame.get("sensor_frame_counter")
+                source = "sensor_frame_counter"
+            verified = False
+        if value is None:
+            missing += 1
+            continue
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            _error(errors, "TIMING_VALUE_INVALID", f"frames.jsonl:{index}:{source}", f"{source} must be a non-negative integer or null.")
+            continue
+        observed.append((index, value, verified))
+
+    duplicate_count = 0
+    gap_count = 0
+    reversal_count = 0
+    for verified, values in ((True, [(i, v) for i, v, flag in observed if flag]), (False, [(i, v) for i, v, flag in observed if not flag])):
+        seen: dict[int, int] = {}
+        for index, value in values:
+            if value in seen:
+                duplicate_count += 1
+                if verified:
+                    _error(errors, "DUPLICATE_SENSOR_COUNTER", f"frames.jsonl:{index}:sensor_frame_counter", f"Duplicate verified sensor frame counter {value}.")
+                else:
+                    _warning(warnings, "OBSERVED_HEADER_WORD_0_DUPLICATE", f"frames.jsonl:{index}:sensor_header_word_0_observed", f"Header word 0 repeated with value {value}; physical counter semantics are unverified.")
+            seen[value] = index
+        for (_, previous), (index, current) in zip(values, values[1:]):
+            if current < previous:
+                reversal_count += 1
+                if verified:
+                    _error(errors, "SENSOR_COUNTER_REVERSAL", f"frames.jsonl:{index}:sensor_frame_counter", f"Verified sensor frame counter decreases from {previous} to {current}.")
+                else:
+                    _warning(warnings, "OBSERVED_HEADER_WORD_0_REVERSAL", f"frames.jsonl:{index}:sensor_header_word_0_observed", f"Header word 0 decreases from {previous} to {current}; this is an observation, not a verified sensor-counter reversal.")
+            if current > previous + 1:
+                gap = current - previous - 1
+                gap_count += gap
+                if verified:
+                    _warning(warnings, "SENSOR_COUNTER_GAP", f"frames.jsonl:{index}:sensor_frame_counter", f"Observed {gap} missing verified counter value(s); this is reported, not silently removed.")
+                else:
+                    _warning(warnings, "OBSERVED_HEADER_WORD_0_GAP", f"frames.jsonl:{index}:sensor_header_word_0_observed", f"Header word 0 gap of {gap}; no missing frame was synthesized and no physical cause is claimed.")
+
+    return {
+        "field": "sensor_frame_counter",
+        "observed_count": len(observed),
+        "verified_count": sum(1 for _, _, verified in observed if verified),
+        "unverified_header_word_0_count": sum(1 for _, _, verified in observed if not verified),
+        "missing_count": missing,
+        "duplicate_count": duplicate_count,
+        "gap_count": gap_count,
+        "reversal_count": reversal_count,
+        "first": observed[0][1] if observed else None,
+        "last": observed[-1][1] if observed else None,
+    }
+
+
 def _timestamp_checks(
     frames: list[dict[str, Any]],
     field: str,
@@ -909,7 +982,7 @@ def _validate_session(
     if isinstance(expected_count, int) and expected_count != len(frames):
         _warning(warnings, "EXPECTED_FRAME_COUNT_DIFFERENCE", "session.json:quality:expected_frame_count", f"Expected {expected_count} frame(s), received {len(frames)}; the discrepancy is retained as evidence.")
     sequence_summary = _series_checks(frames, "sequence_index", "frames.jsonl", errors, warnings)
-    counter_summary = _series_checks(frames, "sensor_frame_counter", "frames.jsonl", errors, warnings)
+    counter_summary = _sensor_counter_checks(frames, errors, warnings)
     timing_summaries = {
         "sensor_timestamp": _timestamp_checks(frames, "sensor_timestamp", "sensor_timestamp_unit", "frames.jsonl", errors, warnings),
         "device_monotonic_timestamp_ns": _timestamp_checks(frames, "device_monotonic_timestamp_ns", None, "frames.jsonl", errors, warnings),

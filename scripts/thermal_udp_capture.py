@@ -227,78 +227,31 @@ class CaptureWriter:
         }
         append_jsonl(self.annotations_handle, annotation)
 
-    def _write_missing_marker(self, missing_counter: int) -> None:
-        frame_id, index = self._next_index()
-        frame = {
-            "schema_version": FRAME_SCHEMA,
-            "frame_id": frame_id,
-            "collection_id": self.args.collection_id,
-            "subject_id": self.args.subject_id,
-            "session_id": self.args.session_id,
-            "recording_id": self.args.recording_id,
-            "sequence_id": self.args.sequence_id,
-            "event_id": None,
-            "sequence_index": index,
-            "sequence_index_status": "RECEIVED_ORDER_ONLY",
-            "sensor_frame_counter": missing_counter,
-            "sensor_frame_counter_status": "UNKNOWN",
-            "sensor_timestamp": None,
-            "sensor_timestamp_unit": None,
-            "sensor_clock_domain": None,
-            "sensor_timestamp_status": "UNKNOWN",
-            "device_monotonic_timestamp_ns": None,
-            "host_receive_monotonic_timestamp_ns": None,
-            "host_wall_time": None,
-            "host_wall_timezone": utc_offset_now(),
-            "raw_file": None,
-            "decoded_native_file": None,
-            "raw_representation": "UNKNOWN",
-            "byte_count": None,
-            "native_shape": None,
-            "native_dtype": None,
-            "raw_encoding": "UNKNOWN",
-            "raw_unit_claim": "UNKNOWN_NOT_VERIFIED",
-            "unit_status": "UNKNOWN",
-            "crc_or_packet_status": "NO_DATAGRAM_RECEIVED",
-            "packet_loss_status": "HEADER_COUNTER_GAP",
-            "validity_status": "MISSING",
-            "exclude_reason": "No UDP datagram arrived for this header-counter value.",
-            "annotation_status": "NOT_APPLICABLE",
-            "raw_sha256": None,
-            "decoded_native_sha256": None,
-            "scalar_thermal_max_c": None,
-            "capture_error_code": "HEADER_COUNTER_GAP",
-            "notes": "Missing-frame marker generated from the next received header counter.",
-        }
-        append_jsonl(self.frames_handle, frame)
-        self.invalid_frame_count += 1
-
     def _packet_loss_status(self, frame_counter: int) -> str:
         if self.last_counter is None:
             self.last_counter = frame_counter
-            return "FIRST_OBSERVED_HEADER_COUNTER"
+            return "FIRST_OBSERVED_HEADER_WORD_0_UNVERIFIED"
 
         delta = (frame_counter - self.last_counter) & 0xFFFF
         if delta == 0:
             self.duplicate_counter_count += 1
-            return "DUPLICATE_HEADER_COUNTER"
+            return "OBSERVED_HEADER_WORD_0_DUPLICATE_UNVERIFIED"
         if delta == 1:
             self.last_counter = frame_counter
-            return "NO_OBSERVED_HEADER_COUNTER_GAP"
+            return "OBSERVED_HEADER_WORD_0_CONTIGUOUS_UNVERIFIED"
 
-        # A small forward delta represents recoverable packet loss. Preserve a
-        # manifest marker for every absent counter without inventing raw data.
+        # A forward delta is only an observation about header word 0. It is not
+        # sufficient evidence to synthesize a missing frame or prove transport
+        # loss because the physical semantics of this field are unverified.
         if 1 < delta <= self.args.max_gap_markers + 1:
-            for offset in range(1, delta):
-                self._write_missing_marker((self.last_counter + offset) & 0xFFFF)
             self.packet_loss_count += delta - 1
             self.last_counter = frame_counter
-            return "HEADER_COUNTER_GAP_{}".format(delta - 1)
+            return "OBSERVED_HEADER_WORD_0_GAP_UNVERIFIED_{}".format(delta - 1)
 
-        # A very large delta may be counter reset, corruption, or a long outage.
-        # Do not turn an ambiguous reset into a fabricated loss count.
+        # A very large delta may be a reset, corruption, wrap, or outage. Keep
+        # it descriptive and do not turn it into a fabricated loss count.
         self.last_counter = frame_counter
-        return "HEADER_COUNTER_LARGE_OR_RESET_DELTA_{}".format(delta)
+        return "OBSERVED_HEADER_WORD_0_LARGE_OR_RESET_UNVERIFIED_{}".format(delta)
 
     def record_invalid_datagram(self, data: bytes, reason: str) -> None:
         frame_id, index = self._next_index()
@@ -374,7 +327,6 @@ class CaptureWriter:
         raw_path.write_bytes(data)
         decoded_path.write_bytes(PIXEL_UINT16_LE.pack(*words[HEADER_WORDS:]))
 
-        duplicate = packet_loss_status == "DUPLICATE_HEADER_COUNTER"
         frame = {
             "schema_version": FRAME_SCHEMA,
             "frame_id": frame_id,
@@ -386,8 +338,10 @@ class CaptureWriter:
             "event_id": None,
             "sequence_index": index,
             "sequence_index_status": "RECEIVED_ORDER_ONLY",
-            "sensor_frame_counter": frame_counter,
-            "sensor_frame_counter_status": "RECEIVED_ONLY",
+            "sensor_frame_counter": None,
+            "sensor_frame_counter_status": "UNKNOWN",
+            "sensor_header_word_0_observed": frame_counter,
+            "sensor_header_word_0_status": "RECEIVED_ONLY_UNVERIFIED",
             "sensor_timestamp": None,
             "sensor_timestamp_unit": None,
             "sensor_clock_domain": None,
@@ -411,21 +365,18 @@ class CaptureWriter:
             "unit_status": "NOT_VERIFIED",
             "crc_or_packet_status": "UDP_DATAGRAM_LENGTH_OK_NO_CRC_IN_PROTOCOL",
             "packet_loss_status": packet_loss_status,
-            "validity_status": "DUPLICATE" if duplicate else "VALID",
-            "exclude_reason": "Duplicate header counter retained as evidence." if duplicate else None,
+            "validity_status": "VALID",
+            "exclude_reason": None,
             "annotation_status": "ANNOTATED",
             "raw_sha256": sha256_file(raw_path),
             "decoded_native_sha256": sha256_file(decoded_path),
             "scalar_thermal_max_c": None,
             "capture_error_code": None,
-            "notes": "Header words are preserved only in raw UDP datagram; decoded file contains untransformed pixel words 80..5039.",
+            "notes": "Header word 0 is preserved as an unverified observation; decoded file contains untransformed pixel words 80..5039.",
         }
         append_jsonl(self.frames_handle, frame)
         self._write_annotation(frame_id)
-        if duplicate:
-            self.invalid_frame_count += 1
-        else:
-            self.valid_frame_count += 1
+        self.valid_frame_count += 1
 
     def _session_manifest(self) -> Dict[str, Any]:
         return {
@@ -480,7 +431,7 @@ class CaptureWriter:
                 "device_monotonic_status": "UNKNOWN_NO_WIRE_FIELD",
                 "host_receive_monotonic_status": "PRESENT_PYTHON_TIME_MONOTONIC_NS",
                 "host_wall_clock_status": "PRESENT_LOCAL_TIMEZONE",
-                "timestamp_source_policy": "Use UDP header word 0 and Raspberry Pi receive monotonic clock; never infer time from filenames.",
+                "timestamp_source_policy": "Use Raspberry Pi receive monotonic clock; header word 0 is observation-only until its physical semantics are verified.",
             },
             "environment": {
                 "room_code": self.args.room_code,
@@ -504,10 +455,12 @@ class CaptureWriter:
             "quality": {
                 "expected_frame_count": None,
                 "received_frame_count": self.manifest_frame_count,
-                "sequence_gap_count": self.packet_loss_count,
-                "duplicate_counter_count": self.duplicate_counter_count,
+                "sequence_gap_count": 0,
+                "duplicate_counter_count": None,
                 "decode_failure_count": self.decode_failure_count,
-                "packet_loss_count": self.packet_loss_count,
+                "packet_loss_count": None,
+                "header_word_0_observed_gap_count": self.packet_loss_count,
+                "header_word_0_observed_duplicate_count": self.duplicate_counter_count,
             },
             "role_governance": {
                 "role": self.args.collection_role,
