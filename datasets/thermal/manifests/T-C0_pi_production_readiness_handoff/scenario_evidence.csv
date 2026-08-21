@@ -1,0 +1,9 @@
+scenario_id,scenario,personal_repo_status,team_pi_hil_status,required_raw_path,required_metadata_path
+01,EMPTY_ROOM,TOOLING_READY,NOT_RUN,/var/lib/safenest/validation/thermal_b5/captures/01_empty_room.npz,/var/lib/safenest/validation/thermal_b5/scenarios/01_empty_room_evidence.json
+02,STANDING,NOT_RUN,NOT_RUN,/var/lib/safenest/validation/thermal_b5/captures/02_standing.npz,/var/lib/safenest/validation/thermal_b5/scenarios/02_standing_evidence.json
+03,SITTING,NOT_RUN,NOT_RUN,/var/lib/safenest/validation/thermal_b5/captures/03_sitting.npz,/var/lib/safenest/validation/thermal_b5/scenarios/03_sitting_evidence.json
+04,LYING_OR_HUMAN_FALL_PROXY,LOCAL_SEMANTIC_LOCK_PASS,NOT_RUN,/var/lib/safenest/validation/thermal_b5/captures/04_lying_proxy.npz,/var/lib/safenest/validation/thermal_b5/scenarios/04_lying_proxy_evidence.json
+05,POSTURE_TRANSITION,NOT_RUN,NOT_RUN,/var/lib/safenest/validation/thermal_b5/captures/05_posture_transition.npz,/var/lib/safenest/validation/thermal_b5/scenarios/05_posture_transition_evidence.json
+06,SENSOR_RESTART,NOT_RUN,NOT_RUN,/var/lib/safenest/validation/thermal_b5/captures/06_sensor_restart.npz,/var/lib/safenest/validation/thermal_b5/scenarios/06_sensor_restart_evidence.json
+07,NETWORK_DELAY_PACKET_LOSS,RAW_V1_LIMITATION_RECORDED,NOT_RUN,/var/lib/safenest/validation/thermal_b5/captures/07_network_loss.npz,/var/lib/safenest/validation/thermal_b5/scenarios/07_network_loss_evidence.json
+08,INVALID_FRAME,FAIL_CLOSED_UNIT_TEST_PASS,NOT_RUN,/var/lib/safenest/validation/thermal_b5/captures/08_invalid_frame.npz,/var/lib/safenest/validation/thermal_b5/scenarios/08_invalid_frame_evidence.json

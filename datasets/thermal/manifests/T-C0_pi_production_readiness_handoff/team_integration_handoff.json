@@ -1,0 +1,26 @@
+{
+  "schema": "safenest.thermal.t_c0.team_integration_handoff.v1",
+  "date": "2026-08-21",
+  "team_repository": {
+    "name": "team-safenest-embedded",
+    "baseline_head": "8a8fcfbfa36087fa17b1fa06205f3a9c526a1539",
+    "work_branch": "feature/thermal-b5-readiness",
+    "production_selector_changed": false,
+    "commit_or_push_performed": false
+  },
+  "imported_to_personal_repository": [
+    "external B5 artifact identity verification",
+    "MI48 Celsius plus TRAIN-fitted P1 plus INT8 preprocessing",
+    "unit orientation sentinel and NPZ fail-closed validation",
+    "saved Raspberry Pi frame benchmark tooling",
+    "quantization and production-readiness handoff evidence"
+  ],
+  "intentionally_not_imported": [
+    {"area": "Raw V1 to product SNTU adapter", "reason": "product communication is out of personal repository scope"},
+    {"area": "Runtime AI pipeline metadata wiring", "reason": "owned by team integration runtime"},
+    {"area": "mmWave PIR CO2 Risk Engine", "reason": "risk fusion and alarm policy are explicitly out of scope"},
+    {"area": "production selector and rollback", "reason": "requires all gates and explicit operational approval"}
+  ],
+  "human_fall_semantic": "LYING_DERIVED_POSTURE_PROXY_NOT_TEMPORAL_FALL_EVENT",
+  "final_classification": "BLOCKED"
+}

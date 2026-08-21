@@ -1,0 +1,32 @@
+{
+  "schema": "safenest.thermal.t_c0.proposed_acceptance_criteria.v1",
+  "status": "PROPOSED_NOT_APPROVED",
+  "must_not_be_used_for_production_until_approved": true,
+  "accuracy": {
+    "independent_subject_session_locked_split_required": true,
+    "overall_accuracy_min": 0.9,
+    "macro_f1_min": 0.9,
+    "per_class_recall_min": 0.9,
+    "human_fall_lying_proxy_recall_min": 0.95,
+    "not_human_false_positive_rate_max": 0.05
+  },
+  "float_int8_equivalence": {
+    "top1_agreement_min": 0.99,
+    "human_fall_to_not_human_mismatch_max": 0,
+    "saturation_rule": "review every frame above 0.50 low-side saturation and reject unexplained degradation"
+  },
+  "pi_saved_frame": {
+    "p95_latency_ms_max": 100.0,
+    "p99_latency_ms_max": 150.0,
+    "inference_only_fps_min": 6.25,
+    "invalid_rate_max": 0.0
+  },
+  "live_hil": {
+    "scenario_repetitions_min": 3,
+    "soak_minutes_min": 30,
+    "new_logger_drop_count_max": 0,
+    "automatic_recovery_required": true,
+    "cpu_memory_temperature_budget": "OWNER_MUST_DEFINE_AFTER_BASELINE"
+  },
+  "approval_owners": ["Thermal model owner", "risk/safety owner", "Raspberry Pi operations owner"]
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "safenest.thermal.t_c0.quantization_handoff.v1",
+  "status": "INT8_QUANTIZATION_REVIEW_REQUIRED",
+  "rerun_in_personal_repository": false,
+  "sample_count": 154,
+  "top1_agreement_count": 139,
+  "top1_agreement_rate": 0.9025974025974026,
+  "mismatch_count": 15,
+  "probability_mae": {
+    "median": 0.0013020833333333333,
+    "p90": 0.07700778937402783,
+    "p95": 0.6628249587746748,
+    "maximum": 0.6653645833333334
+  },
+  "low_side_saturation": {"median": 0.4344758064516129, "p95": 0.8314516129032258},
+  "high_side_saturation_maximum": 0.0,
+  "transition_matrix_float_rows_int8_columns": {
+    "NOT_HUMAN": {"NOT_HUMAN": 0, "HUMAN_NORMAL": 1, "HUMAN_FALL": 0},
+    "HUMAN_NORMAL": {"NOT_HUMAN": 1, "HUMAN_NORMAL": 17, "HUMAN_FALL": 3},
+    "HUMAN_FALL": {"NOT_HUMAN": 2, "HUMAN_NORMAL": 8, "HUMAN_FALL": 122}
+  },
+  "confidence_delta_status": "NOT_PRESERVED_FOR_ALL_FRAMES_RERUN_REQUIRED",
+  "accuracy_claim_allowed": false,
+  "cause_review": {
+    "model_lineage_mismatch": "NOT_OBSERVED",
+    "celsius_p1_quantizer": "MATCHED_LOCK",
+    "calibration_or_quantization_association": "STRONG_ASSOCIATION_NOT_CAUSATION",
+    "unit_orientation_causation": "NOT_ESTABLISHED"
+  },
+  "required_float": {
+    "filename": "SMALL_CNN_BASELINE_V1_P1_float32.tflite",
+    "sha256": "fbe891520f07e0534b1a7074dc819d8ed44bca58b27e35c78916c3ddae73a779",
+    "size_bytes": 1252048
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "safenest.thermal.t_c0.pi_benchmark_placeholder.v1",
+  "status": "NOT_RUN_HARDWARE_REQUIRED",
+  "production_selected": false,
+  "model_sha256": "fa9730c29535477a3994c11e664474a0ca0116afaaa172889f47446ab2ac46be",
+  "source_frame_count": null,
+  "latency_ms": {"mean": null, "p50": null, "p95": null, "p99": null},
+  "inference_only_fps": null,
+  "invalid_rate": null,
+  "transport_drop_rate": null,
+  "process_cpu_percent_of_one_core": null,
+  "process_rss_kb": null,
+  "soc_temperature_c": null,
+  "required_model": "/var/lib/safenest/artifacts/thermal/SMALL_CNN_BASELINE_V1_P1_full_int8.tflite",
+  "required_input": "/var/lib/safenest/validation/thermal_b5/saved_runtime_frames.npz"
+}

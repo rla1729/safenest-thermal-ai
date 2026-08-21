@@ -1,0 +1,7 @@
+{
+  "schema": "safenest.thermal.t_c0.validation_result.v1",
+  "evidence_validation": "PASS",
+  "classification": "BLOCKED",
+  "production_default_change_allowed": false,
+  "errors": []
+}

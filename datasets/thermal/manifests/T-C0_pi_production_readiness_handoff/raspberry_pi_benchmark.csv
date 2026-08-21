@@ -1,0 +1,2 @@
+status,model_sha256,frame_index,class_name,confidence,latency_ms,low_saturation_ratio,high_saturation_ratio,process_rss_kb,soc_temperature_c
+NOT_RUN_HARDWARE_REQUIRED,fa9730c29535477a3994c11e664474a0ca0116afaaa172889f47446ab2ac46be,,,,,,,,

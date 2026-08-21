@@ -1,0 +1,19 @@
+{
+  "schema": "safenest.thermal.t_c0.production_readiness_handoff.v1",
+  "date": "2026-08-21",
+  "classification": "BLOCKED",
+  "production_default_change_allowed": false,
+  "personal_repository_role": "T_C_DEVICE_DOMAIN_VALIDATION_ONLY",
+  "gates": [
+    {"id": "MODEL_IDENTITY", "required": true, "status": "PASS"},
+    {"id": "P1_INT8_TENSOR_CONTRACT", "required": true, "status": "PASS"},
+    {"id": "PHYSICAL_UNIT_ORIENTATION", "required": true, "status": "BLOCKED", "reason": "hardware evidence not approved"},
+    {"id": "FLOAT_INT8_EQUIVALENCE", "required": true, "status": "BLOCKED", "reason": "139/154 and saturation review required"},
+    {"id": "INDEPENDENT_LABELED_ACCURACY", "required": true, "status": "BLOCKED", "reason": "no pristine locked test and criteria not approved"},
+    {"id": "RASPBERRY_PI_BENCHMARK", "required": true, "status": "NOT_RUN"},
+    {"id": "LIVE_SENSOR_EIGHT_SCENARIOS", "required": true, "status": "NOT_RUN"},
+    {"id": "SOAK_REBOOT_RECOVERY", "required": true, "status": "NOT_RUN"},
+    {"id": "PERSONAL_REPO_FOCUSED_TESTS", "required": true, "status": "PASS", "evidence": "58 tests passed"},
+    {"id": "TEAM_RUNTIME_RISK_ROLLBACK", "required": true, "status": "EXTERNAL_TEAM_REPOSITORY_GATE"}
+  ]
+}

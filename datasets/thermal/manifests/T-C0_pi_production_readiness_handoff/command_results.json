@@ -1,0 +1,38 @@
+{
+  "schema": "safenest.thermal.t_c0.command_results.v1",
+  "date": "2026-08-21",
+  "commands": [
+    {
+      "command": "python -m pytest tests/test_thermal_t_b5.py tests/test_thermal_real_capture_validator.py -q",
+      "exit": 0,
+      "summary": "51 passed in 8.12s"
+    },
+    {
+      "command": "python -m pytest tests/test_thermal_t_b5.py tests/test_thermal_real_capture_validator.py tests/test_thermal_t_c_pi_candidate.py -q",
+      "exit": 0,
+      "summary": "58 passed in 6.75s"
+    },
+    {
+      "command": "python -m compileall -q datasets scripts tests",
+      "exit": 0,
+      "summary": "PASS"
+    },
+    {
+      "command": "python scripts/run_thermal_t_c_pi_benchmark.py --help",
+      "exit": 0,
+      "summary": "CLI contract printed"
+    },
+    {
+      "command": "python scripts/validate_thermal_t_c0_readiness.py --evidence-dir datasets/thermal/manifests/T-C0_pi_production_readiness_handoff",
+      "exit": 0,
+      "summary": "PASS after checksum refresh"
+    }
+  ],
+  "not_run": [
+    "real external TFLite invoke on Raspberry Pi",
+    "live sensor scenarios and soak",
+    "independent locked accuracy",
+    "production selector change",
+    "commit push PR"
+  ]
+}
